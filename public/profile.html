@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Stock Portfolio</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background-color: #f4f4f4; }
+        .profit { background-color: #d4edda; color: #155724; font-weight: bold; }
+        .loss { background-color: #f8d7da; color: #721c24; font-weight: bold; }
+        canvas { margin-top: 40px; }
+    </style>
+</head>
+<body>
+    <a href="main.html">Back to Dashboard</a>
+    <h2>My Portfolio (Table View)</h2>
+    <table id="stocks-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Symbol</th>
+                <th>Quantity</th>
+                <th>Buy Price</th>
+                <th>Current Price</th>
+                <th>Total Investment</th>
+                <th>Current Value</th>
+                <th>Profit / Loss</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Profit / Loss Chart</h2>
+    <canvas id="profitLossChart" width="600" height="400"></canvas>
+
+    <script>
+        async function loadStocks() {
+            const res = await fetch('/my_stocks');
+            const stocks = await res.json();
+
+            const tableBody = document.querySelector('#stocks-table tbody');
+            const labels = [];
+            const profitLossData = [];
+            const barColors = [];
+
+            stocks.forEach(stock => {
+                const investment = stock.buy_price * stock.quantity;
+                const currentValue = stock.current_price * stock.quantity;
+                const difference = currentValue - investment;
+                const isProfit = difference >= 0;
+
+                const diffClass = isProfit ? 'profit' : 'loss';
+                const diffSymbol = isProfit ? '+' : '−';
+
+                labels.push(stock.symbol);
+                profitLossData.push(parseFloat(difference.toFixed(2)));
+                barColors.push(isProfit ? 'rgba(40, 167, 69, 0.7)' : 'rgba(220, 53, 69, 0.7)');
+
+                const row = `
+                    <tr>
+                        <td>${stock.name}</td>
+                        <td>${stock.symbol}</td>
+                        <td>${stock.quantity}</td>
+                        <td>${stock.buy_price}</td>
+                        <td>${stock.current_price}</td>
+                        <td>${investment.toFixed(2)}</td>
+                        <td>${currentValue.toFixed(2)}</td>
+                        <td class="${diffClass}">${diffSymbol}₹${Math.abs(difference).toFixed(2)}</td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+
+            // Draw Chart
+            new Chart(document.getElementById('profitLossChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Profit / Loss (₹)',
+                        data: profitLossData,
+                        backgroundColor: barColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Amount (₹)' }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Profit or Loss Per Stock'
+                        },
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        loadStocks();
+    </script>
+</body>
+</html>
